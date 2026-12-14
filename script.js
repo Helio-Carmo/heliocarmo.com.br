@@ -58,6 +58,26 @@
     setTimeout(tick, 2000);
   }
 
+  // Entrada discreta da área privada: 5 toques rápidos no "HC" do logo, ou digitar "painel".
+  // Isso só esconde a porta. Quem protege os dados é o login com autenticador.
+  const abrirPainel = () => { window.location.href = "painel/"; };
+  const marca = document.querySelector(".logo__mark");
+  let toques = 0, zerar;
+  if (marca) {
+    marca.addEventListener("click", () => {
+      toques += 1;
+      clearTimeout(zerar);
+      zerar = setTimeout(() => { toques = 0; }, 1500);
+      if (toques >= 5) abrirPainel();
+    });
+  }
+  let digitado = "";
+  document.addEventListener("keydown", (e) => {
+    if (e.key.length !== 1 || e.target.closest("input, textarea, select")) return;
+    digitado = (digitado + e.key.toLowerCase()).slice(-6);
+    if (digitado === "painel") abrirPainel();
+  });
+
   // Envio do formulário sem sair da página (Web3Forms)
   const form = document.getElementById("contact-form");
   const status = form.querySelector(".form__status");

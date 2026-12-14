@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Segurança</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/acesso.css">
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="brand">
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="12" width="5" height="8" rx="1" fill="#e3a008"/><rect x="8.5" y="7" width="5" height="13" rx="1" fill="#fff"/><rect x="15" y="2" width="5" height="18" rx="1" fill="#fff" opacity=".55"/></svg>
+    Segurança
+  </div>
+  <a class="back" href="index.html">Voltar ao painel</a>
+</div></header>
+
+<main class="wrap" id="main" hidden>
+  <p id="msg" class="msg" role="status" hidden></p>
+
+  <section class="panel">
+    <header><h2>Autenticadores</h2><p>Qualquer um deles serve para entrar. Tenha pelo menos dois: um no celular e um reserva.</p></header>
+    <ul class="list" id="fatores"></ul>
+    <div class="body" style="border-top:1px solid var(--line)">
+      <form id="f-novo">
+        <label class="f">Nome do novo autenticador<input name="nome" maxlength="40" placeholder="Ex.: Bitwarden, celular novo" required><em>Para você saber qual é qual na hora de remover.</em></label>
+        <button class="btn">Adicionar autenticador</button>
+      </form>
+      <form id="f-confirma" hidden>
+        <div class="qr"><img id="qr" alt="QR Code para cadastrar o autenticador"><span class="secret" id="segredo"></span></div>
+        <label class="f">Código que apareceu no novo autenticador<input class="code" name="codigo" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" required></label>
+        <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn danger" data-act="cancelar">Cancelar</button><button class="btn primary">Ativar</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header><h2>Perdeu o acesso a um autenticador?</h2></header>
+    <div class="body">
+      <ol class="steps">
+        <li><b>Ainda tem outro autenticador:</b> entre com ele e remova o perdido aqui em cima.</li>
+        <li><b>Perdeu todos:</b> entre no <a href="https://supabase.com/dashboard" target="_blank" rel="noopener">painel do Supabase</a> → projeto <i>painel-freelancer</i> → Authentication → Users → seu usuário → remova o fator (MFA). Depois entre aqui com e-mail e senha e cadastre um autenticador novo.</li>
+        <li>Para o item 2 funcionar, a sua conta do Supabase (e do GitHub, se entrar por ele) precisa ter verificação em duas etapas com códigos de recuperação guardados.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header><h2>Senha</h2></header>
+    <div class="body">
+      <form id="f-senha">
+        <label class="f">Nova senha<input name="senha" type="password" minlength="12" autocomplete="new-password" required><em>Mínimo de 12 caracteres.</em></label>
+        <button class="btn">Trocar senha</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header><h2>Sessões</h2><p>Use se perdeu o celular ou entrou num computador que não é seu.</p></header>
+    <div class="body" style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" data-act="sair">Sair deste aparelho</button>
+      <button class="btn danger" data-act="sair-todos">Sair de todos os aparelhos</button>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/dados.js"></script>
+<script>
+(() => {
+'use strict';
+const sb = Dados.sb;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let fatorNovo = '';
+
+function aviso(texto, tom) { const m = $('#msg'); m.textContent = texto || ''; m.className = 'msg ' + (tom || 'ok'); m.hidden = !texto; if (texto) m.scrollIntoView({ block: 'nearest' }); }
+const traduzir = e => {
+  const m = String((e && e.message) || e);
+  if (/invalid totp|invalid code|expired/i.test(m)) return 'Código inválido ou expirado. Confira se o relógio do celular está certo.';
+  if (/friendly name/i.test(m)) return 'Já existe um autenticador com esse nome.';
+  if (/aal2|assurance/i.test(m)) return 'Entre de novo com o código do autenticador para fazer isso.';
+  if (/same.*password|different from the old/i.test(m)) return 'A nova senha precisa ser diferente da atual.';
+  return m;
+};
+
+async function listar() {
+  const { data, error } = await sb.auth.mfa.listFactors();
+  if (error) throw error;
+  const ok = (data.all || []).filter(x => x.factor_type === 'totp' && x.status === 'verified');
+  // limpa cadastros iniciados e não concluídos
+  for (const x of (data.all || []).filter(x => x.status === 'unverified' && x.id !== fatorNovo)) await sb.auth.mfa.unenroll({ factorId: x.id });
+  $('#fatores').innerHTML = ok.length ? ok.map(x => `<li><div class="grow"><b>${esc(x.friendly_name || 'Autenticador')}</b><span class="sub">cadastrado em ${new Date(x.created_at).toLocaleDateString('pt-BR')}</span></div><button class="btn danger" data-act="remover" data-id="${esc(x.id)}" data-n="${ok.length}" data-nome="${esc(x.friendly_name || 'Autenticador')}">Remover</button></li>`).join('')
+    : '<li class="muted">Nenhum autenticador cadastrado.</li>';
+  if (ok.length === 1 && !$('#msg').textContent) aviso('Você tem só um autenticador. Cadastre um reserva (por exemplo, num gerenciador de senhas) para não ficar trancado fora se perder o celular.', 'warn');
+}
+
+$('#f-novo').addEventListener('submit', async e => {
+  e.preventDefault(); aviso('');
+  const nome = e.target.nome.value.trim();
+  try {
+    const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: nome });
+    if (error) throw error;
+    fatorNovo = data.id;
+    $('#qr').src = data.totp.qr_code;
+    $('#segredo').textContent = data.totp.secret;
+    $('#f-novo').hidden = true; $('#f-confirma').hidden = false;
+    $('#f-confirma [name="codigo"]').focus();
+  } catch (err) { aviso(traduzir(err), 'err'); }
+});
+
+$('#f-confirma').addEventListener('submit', async e => {
+  e.preventDefault();
+  try {
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: fatorNovo, code: e.target.codigo.value.trim() });
+    if (error) throw error;
+    fatorNovo = '';
+    e.target.reset(); $('#f-novo').reset();
+    $('#f-confirma').hidden = true; $('#f-novo').hidden = false;
+    aviso('Autenticador adicionado.');
+    await listar();
+  } catch (err) { aviso(traduzir(err), 'err'); }
+});
+
+$('#f-senha').addEventListener('submit', async e => {
+  e.preventDefault();
+  try {
+    const { error } = await sb.auth.updateUser({ password: e.target.senha.value });
+    if (error) throw error;
+    e.target.reset(); aviso('Senha trocada.');
+  } catch (err) { aviso(traduzir(err), 'err'); }
+});
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act;
+  try {
+    if (act === 'cancelar') {
+      if (fatorNovo) await sb.auth.mfa.unenroll({ factorId: fatorNovo });
+      fatorNovo = ''; $('#f-confirma').hidden = true; $('#f-novo').hidden = false; $('#f-novo').reset();
+    }
+    if (act === 'remover') {
+      const ultimo = b.dataset.n === '1';
+      const msg = ultimo
+        ? `Remover "${b.dataset.nome}", o seu ÚNICO autenticador? No próximo login você terá que cadastrar outro.`
+        : `Remover o autenticador "${b.dataset.nome}"? Ele deixa de servir para entrar.`;
+      if (!confirm(msg)) return;
+      const { error } = await sb.auth.mfa.unenroll({ factorId: b.dataset.id });
+      if (error) throw error;
+      if (ultimo) return Dados.sair(true);
+      aviso('Autenticador removido.');
+      await listar();
+    }
+    if (act === 'sair') await Dados.sair(false);
+    if (act === 'sair-todos' && confirm('Sair de todos os aparelhos, inclusive este?')) await Dados.sair(true);
+  } catch (err) { aviso(traduzir(err), 'err'); }
+});
+
+Dados.exigirAcesso().then(async () => {
+  $('#main').hidden = false;
+  if (new URLSearchParams(location.search).has('primeiro')) aviso('Autenticador ativado. Agora cadastre um segundo, como reserva.', 'warn');
+  await listar();
+}).catch(() => {});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Cronômetro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e9edf2; --panel:#ffffff; --wash:#f3f5f8; --ink:#0f1b2c; --muted:#5a6879; --line:#d5dce5;
+  --navy:#0f1b2c; --on-navy:#e8eef7; --on-navy-muted:#9aabc2; --rule-navy:rgba(255,255,255,.14);
+  --blue:#2347c8; --blue-ink:#ffffff; --blue-soft:#e3e9fb;
+  --go:#1c9a58; --go-ink:#ffffff; --warn:#e3a008; --stop:#d63a2c; --stop-ink:#ffffff;
+  --go-t:#13703f; --warn-t:#8a5d00; --stop-t:#b02a1e;
+  --font:'Archivo','Helvetica Neue',Arial,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0a111b; --panel:#111b2a; --wash:#0e1724; --ink:#e6edf6; --muted:#8c9bb0; --line:#202e44;
+    --navy:#13213a; --on-navy:#e8eef7; --on-navy-muted:#8fa2bd; --rule-navy:rgba(255,255,255,.12);
+    --blue:#7b97ff; --blue-ink:#0a1230; --blue-soft:#18264d;
+    --go:#3ccf84; --go-ink:#04210f; --warn:#f2b933; --stop:#ff6b5c; --stop-ink:#2d0b07;
+    --go-t:#3ccf84; --warn-t:#f2b933; --stop-t:#ff8b7f;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:450 15px/1.45 var(--font);font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,p{margin:0}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.sub{display:block;font-size:13px;color:var(--muted)}
+
+/* barra superior */
+.top{background:var(--navy);color:var(--on-navy)}
+.top-in{max-width:1080px;margin:0 auto;padding:0 24px;display:flex;align-items:center;gap:16px;height:58px}
+.brand{display:flex;align-items:center;gap:10px;font-stretch:118%;font-weight:700;font-size:16px;white-space:nowrap}
+.links{margin-left:auto;display:flex;gap:4px}
+.toplink{display:flex;align-items:center;gap:8px;color:var(--on-navy-muted);font-weight:600;padding:8px 12px;border-radius:7px;text-decoration:none;white-space:nowrap}
+.toplink:hover{color:#fff;background:rgba(255,255,255,.08)}
+
+.wrap{max-width:1080px;margin:0 auto;padding:22px 24px 48px}
+
+/* mesa do cronômetro */
+.deck{background:var(--navy);color:var(--on-navy);border-radius:16px;padding:26px 28px 24px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 32px;align-items:end}
+.deck .who{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.proj{font-size:clamp(20px,3.2vw,26px);font-stretch:116%;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.cli{color:var(--on-navy-muted);margin-top:2px}
+.state{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14px;color:var(--on-navy-muted);white-space:nowrap;padding-top:5px}
+.lamp{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none;display:inline-block}
+.state .lamp{width:10px;height:10px;background:var(--on-navy-muted)}
+.run .state{color:#86e8b4}
+.run .state .lamp{background:var(--go);animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(60,207,132,.65)}100%{box-shadow:0 0 0 11px rgba(60,207,132,0)}}
+.clock{font-size:clamp(52px,11vw,104px);font-stretch:118%;font-weight:650;line-height:1;letter-spacing:-.01em;margin-top:22px;white-space:nowrap}
+.clock.dim{opacity:.42}
+.big{appearance:none;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-width:230px;height:74px;border-radius:12px;font-size:23px;font-stretch:112%;font-weight:700;background:var(--go);color:var(--go-ink);transition:transform .08s,filter .2s}
+.big:hover{filter:brightness(1.07)}
+.big:active{transform:scale(.98)}
+.big.stop{background:var(--stop);color:var(--stop-ink)}
+.big[disabled]{background:rgba(255,255,255,.1);color:var(--on-navy-muted);cursor:not-allowed;filter:none}
+.big:focus-visible{outline-color:#fff}
+.todo{grid-column:1/-1;margin-top:18px}
+.todo input{background:rgba(255,255,255,.08);border:1px solid var(--rule-navy);color:var(--on-navy);padding:11px 13px}
+.todo input::placeholder{color:var(--on-navy-muted)}
+.todo input:focus{border-color:#8fa6ff;box-shadow:0 0 0 3px rgba(143,166,255,.25)}
+.doing{grid-column:1/-1;margin-top:10px;color:var(--on-navy);font-weight:550}
+.meter{grid-column:1/-1;margin-top:24px;border-top:1px solid var(--rule-navy);padding-top:16px}
+.blocks{display:flex;gap:3px;height:18px;margin-bottom:10px}
+.blk{flex:1 1 0;min-width:3px;border-radius:2px;background:rgba(255,255,255,.14);transform-origin:bottom}
+.blk.on{background:#8fa6ff}
+.blk.on.warn{background:var(--warn)}
+.blk.on.stop{background:var(--stop)}
+.run .blk.edge{animation:edge 1.6s ease-in-out infinite}
+@keyframes edge{50%{opacity:.35}}
+.intro .blk.on{animation:fill .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i)*16ms + 120ms)}
+@keyframes fill{from{transform:scaleY(.12);opacity:.25}to{transform:none;opacity:1}}
+.mtxt{display:flex;justify-content:space-between;gap:6px 24px;flex-wrap:wrap;color:var(--on-navy-muted);font-size:14px}
+.mtxt b{color:var(--on-navy)}
+
+/* painéis */
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;margin-top:20px;align-items:start}
+.cols>*{min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.panel>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.panel>header h2{font-size:15px;font-stretch:112%;font-weight:700}
+.panel>header .tot{font-weight:700;font-stretch:108%}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;background:none;border-bottom:1px solid var(--line);padding:14px 18px 14px 20px;cursor:pointer;position:relative}
+.opt:last-child{border-bottom:0}
+.opt:hover:not([disabled]){background:var(--wash)}
+.opt[aria-checked=true]{background:var(--blue-soft)}
+.opt[aria-checked=true]::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--blue)}
+.opt[disabled]{opacity:.45;cursor:not-allowed}
+.radio{width:18px;height:18px;border-radius:50%;border:2px solid var(--muted);flex:none;position:relative}
+.opt[aria-checked=true] .radio{border-color:var(--blue)}
+.opt[aria-checked=true] .radio::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--blue)}
+.opt .main{flex:1;min-width:0}
+.opt .nm{display:block;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt .side{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:13px;color:var(--muted);white-space:nowrap}
+.st{display:inline-flex;align-items:center;gap:7px;font-weight:550;font-size:13.5px;white-space:nowrap}
+.ok .lamp{background:var(--go)} .warn .lamp{background:var(--warn)} .info .lamp{background:var(--blue)}
+.st.ok{color:var(--go-t)} .st.warn{color:var(--warn-t)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;gap:12px;padding:13px 18px;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.list .grow{flex:1;min-width:0}
+.list .grow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.amt{font-weight:650;font-stretch:108%;white-space:nowrap}
+.empty{padding:34px 20px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+.empty .btn{margin-top:14px}
+
+/* botões, campos, janelas */
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:9px 14px;font-weight:600;cursor:pointer;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:var(--blue-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{background:var(--stop);border-color:var(--stop);color:var(--stop-ink)}
+.btn.quiet{border-color:transparent;background:none;color:var(--stop-t)}
+.btn.quiet:hover{background:var(--wash)}
+.btn[disabled]{opacity:.6;cursor:progress}
+.ib{width:32px;height:32px;border:0;background:none;border-radius:6px;display:inline-grid;place-items:center;color:var(--muted);cursor:pointer}
+.ib:hover{background:var(--wash);color:var(--ink)}
+input{border:1px solid var(--line);background:var(--wash);border-radius:7px;padding:9px 11px;width:100%}
+input:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;min-width:0}
+label.f em{font-style:normal;font-weight:450;color:var(--muted)}
+.dur{display:flex;align-items:center;gap:8px}
+.dur input{width:84px;font-size:20px;font-weight:650;text-align:center}
+.dur em{font-size:15px}
+dialog{border:0;border-radius:12px;padding:0;background:var(--panel);color:var(--ink);width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 24px);box-shadow:0 24px 60px -12px rgba(8,14,24,.45)}
+dialog::backdrop{background:rgba(8,14,24,.55)}
+dialog[open]{animation:pop .16s ease-out}
+@keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+dialog header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+dialog h2{font-size:17px;font-stretch:112%;font-weight:700}
+dialog .grid{display:grid;gap:16px;padding:20px}
+dialog footer{display:flex;align-items:center;gap:10px;padding:14px 20px;border-top:1px solid var(--line);flex-wrap:wrap}
+dialog footer .spacer{flex:1}
+dialog .body{padding:20px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--navy);color:#fff;padding:11px 18px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;max-width:calc(100vw - 32px)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.bad{background:var(--stop);color:var(--stop-ink)}
+.loading{padding:60px 24px;text-align:center;color:var(--muted)}
+
+@media (max-width:860px){
+  .deck{grid-template-columns:minmax(0,1fr)}
+  .deck .big{width:100%;margin-top:22px}
+  .cols{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:560px){
+  .top-in{padding:0 14px}
+  .wrap{padding:14px 14px 40px}
+  .deck{padding:20px 18px 18px;border-radius:14px}
+  .deck .who{flex-direction:column;gap:10px}
+  .state{padding-top:0}
+  .big{height:68px}
+  dialog footer .spacer{display:none}
+  dialog footer .btn{flex:1;justify-content:center}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="brand">
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="12" width="5" height="8" rx="1" fill="#e3a008"/><rect x="8.5" y="7" width="5" height="13" rx="1" fill="#fff"/><rect x="15" y="2" width="5" height="18" rx="1" fill="#fff" opacity=".55"/></svg>
+    <span>Cronômetro</span>
+  </div>
+  <nav class="links" id="links" aria-label="Navegação"></nav>
+</div></header>
+<main class="wrap" id="main"><div class="loading">Carregando…</div></main>
+<dialog id="dlg"></dialog>
+<dialog id="ask"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/dados.js"></script>
+<script>
+(() => {
+'use strict';
+
+/* ---------- utilidades ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = Number(String(v ?? '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+const sum = (a, f) => a.reduce((t, x) => t + f(x), 0);
+const pad = n => String(n).padStart(2, '0');
+const hrs = n => (Math.round(num(n) * 100) / 100).toLocaleString('pt-BR') + ' h';
+const hm = h => { const t = Math.round(num(h) * 60), H = Math.floor(t / 60), M = t % 60; return H ? (M ? `${H} h ${pad(M)} min` : `${H} h`) : `${M} min`; };
+const fmtClock = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(s / 3600), Math.floor(s % 3600 / 60), s % 60].map(pad).join(':'); };
+const hhmm = ms => new Date(ms).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+const mem = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+const api = (fn, ...a) => Dados.chamar(fn, ...a); // antes: google.script.run
+const PLAY = '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.6v14.8a1 1 0 0 0 1.5.86l12-7.4a1 1 0 0 0 0-1.72l-12-7.4A1 1 0 0 0 7 4.6Z"/></svg>';
+const STOP = '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5.5" y="5.5" width="13" height="13" rx="2.5"/></svg>';
+const ICO = {
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  grid: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>'
+};
+const ic = (n, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>`;
+
+/* ---------- estado ---------- */
+const S = { d: null, sel: '', timers: {}, off: 0, busy: false, intro: true, todo: '' };
+let ticker = null, ultimoMin = -1;
+const byId = (arr, id) => arr.find(x => x.id === id);
+const elapsed = t => t ? Date.now() + S.off - t.inicioMs : 0;
+const T = () => S.timers[S.sel] || null;
+const atual = () => S.d && byId(S.d.projetos, S.sel);
+const TONE = { 'Em andamento': 'ok', 'Planejado': 'info', 'Pausado': 'warn' };
+
+/* ---------- telas ---------- */
+function meterHtml(p) {
+  if (!p) return '<p class="mtxt"><span>Escolha um projeto para ver as horas já usadas.</span></p>';
+  const extra = S.timers[p.id] ? elapsed(S.timers[p.id]) / 3.6e6 : 0;
+  const est = num(p.horasEstimadas), mensal = p.cobranca === 'Mensal' && est > 0;
+  const usado = (mensal ? p.usadasMes : p.usadas) + extra, hoje = p.hoje + extra;
+  let barra = '', txt;
+  if (est) {
+    const r = usado / est, n = 24;
+    const fill = usado > 0 ? Math.max(1, Math.round(Math.min(r, 1) * n)) : 0;
+    const tom = r > 1 ? 'stop' : r >= .8 ? 'warn' : '';
+    for (let i = 0; i < n; i++) barra += `<i class="blk${i < fill ? ' on ' + tom : ''}${i === fill - 1 ? ' edge' : ''}" style="--i:${i}"></i>`;
+    barra = `<div class="blocks" role="img" aria-label="${hm(usado)} de ${hrs(est)}">${barra}</div>`;
+    txt = `<span><b>${hm(usado)}</b> de ${hrs(est)}${mensal ? ' neste mês' : ''}, ${usado > est ? hm(usado - est) + (mensal ? ' excedentes' : ' acima do previsto') : hm(est - usado) + ' restantes'}</span>`;
+  } else {
+    txt = `<span><b>${hm(usado)}</b> no total, sem estimativa</span>`;
+  }
+  return `${barra}<p class="mtxt">${txt}<span>Hoje neste projeto: <b>${hm(hoje)}</b></span></p>`;
+}
+
+function deckHtml() {
+  const t = T(), run = !!t, p = atual();
+  const estado = run ? `Medindo desde ${hhmm(t.inicioMs)}` : 'Parado';
+  return `<div class="who"><div><h1 class="proj">${p ? esc(p.nome) : 'Escolha um projeto'}</h1><p class="cli">${p ? esc(p.cliente) : 'Selecione na lista e clique em Start.'}</p></div><span class="state"><i class="lamp"></i>${estado}</span></div>
+    ${run
+      ? (t.descricao ? `<p class="doing">${esc(t.descricao)}</p>` : '')
+      : `<label class="todo"><input id="oque" type="text" maxlength="200" autocomplete="off" placeholder="No que vai trabalhar? (opcional)" value="${esc(S.todo)}"${p ? '' : ' disabled'} aria-label="No que vai trabalhar"></label>`}
+    <div class="clock${run ? '' : ' dim'}" id="clock" role="timer" aria-label="Tempo medido">${fmtClock(elapsed(t))}</div>
+    <button class="big${run ? ' stop' : ''}" data-act="toggle"${p ? '' : ' disabled'}>${run ? STOP + 'Stop' : PLAY + 'Start'}</button>
+    <div class="meter" id="meter">${meterHtml(p)}</div>`;
+}
+
+function listaHtml() {
+  const ps = [...S.d.projetos].sort((a, b) => (a.status === 'Em andamento' ? 0 : 1) - (b.status === 'Em andamento' ? 0 : 1) || a.nome.localeCompare(b.nome, 'pt-BR'));
+  if (!ps.length) return `<div class="empty"><b>Nenhum projeto em aberto</b>Cadastre ou reabra um projeto no painel para começar a medir.<br><a class="btn primary" href="index.html">Abrir painel</a></div>`;
+  return `<div role="radiogroup" aria-label="Projetos em aberto">${ps.map(p => {
+    const rt = S.timers[p.id], run = !!rt;
+    const est = num(p.horasEstimadas);
+    const st = run ? `<span class="st ok"><i class="lamp"></i>Medindo <b class="rt" data-id="${esc(p.id)}">${fmtClock(elapsed(rt))}</b></span>` : `<span class="st ${TONE[p.status] || ''}"><i class="lamp"></i>${esc(p.status)}</span>`;
+    return `<button class="opt" role="radio" aria-checked="${S.sel === p.id}" data-act="pick" data-id="${esc(p.id)}"><i class="radio"></i><span class="main"><span class="nm">${esc(p.nome)}</span><span class="sub">${esc(p.cliente)}</span></span><span class="side">${st}<span>${p.cobranca === 'Mensal' && est ? hrs(p.usadasMes) + ' de ' + hrs(est) + ' no mês' : hrs(p.usadas) + (est ? ' de ' + hrs(est) : '')}</span></span></button>`;
+  }).join('')}</div>`;
+}
+
+function hojeHtml() {
+  const l = S.d.hojeLista;
+  const itens = l.length
+    ? `<ul class="list">${l.map(h => `<li><div class="grow"><b>${esc(h.projeto)}</b><span class="sub">${esc(h.descricao) || 'sem descrição'}</span></div><b class="amt">${hm(h.horas)}</b></li>`).join('')}</ul>`
+    : '<div class="empty"><b>Nenhuma hora hoje</b>Selecione um projeto e clique em Start.</div>';
+  return `<header><h2>Hoje</h2><span class="tot">${hm(sum(l, h => num(h.horas)))}</span></header>${itens}`;
+}
+
+function render() {
+  $('#links').innerHTML = `<a class="toplink" href="index.html">${ic('grid', 17)}Painel</a><button type="button" class="toplink" data-act="sair" style="border:0;background:none;cursor:pointer;font:inherit;font-weight:600">Sair</button>`;
+  $('#main').innerHTML = `<section class="deck${T() ? ' run' : ''}${S.intro ? ' intro' : ''}" id="deck">${deckHtml()}</section>
+    <div class="cols"><section class="panel" id="lista"><header><h2>Projetos em aberto</h2></header>${listaHtml()}</section>
+    <section class="panel" id="hoje">${hojeHtml()}</section></div>`;
+  if (S.intro) setTimeout(() => $('#deck') && $('#deck').classList.remove('intro'), 1600);
+  S.intro = false;
+  ultimoMin = Math.floor(elapsed(T()) / 60000);
+  clearInterval(ticker);
+  if (Object.keys(S.timers).length) ticker = setInterval(tick, 250);
+}
+
+function tick() {
+  const c = $('#clock'); if (c) c.textContent = fmtClock(elapsed(T()));
+  document.querySelectorAll('.rt').forEach(el => { const t = S.timers[el.dataset.id]; if (t) el.textContent = fmtClock(elapsed(t)); });
+  const m = Math.floor(elapsed(T()) / 60000);
+  if (m !== ultimoMin) { ultimoMin = m; const el = $('#meter'); if (el) el.innerHTML = meterHtml(atual()); }
+}
+
+/* ---------- dados ---------- */
+async function carregar() {
+  const d = await api('getTimerData');
+  S.d = d; S.off = d.agoraMs - Date.now();
+  S.timers = {}; (d.timers || []).forEach(t => { S.timers[t.projetoId] = t; });
+  if (!byId(d.projetos, S.sel)) {
+    const guardado = mem.get('timer_sel'), rodando = (d.timers || [])[0];
+    S.sel = byId(d.projetos, guardado) ? guardado : rodando ? rodando.projetoId : ((d.projetos.find(p => p.status === 'Em andamento') || d.projetos[0] || {}).id || '');
+  }
+  render();
+}
+
+let tt;
+function toast(msg, tom) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'show ' + (tom || '');
+  clearTimeout(tt); tt = setTimeout(() => { t.className = ''; }, 3200);
+}
+
+/* ---------- ações ---------- */
+async function iniciar() {
+  if (S.busy || !S.sel || S.timers[S.sel]) return;
+  S.busy = true;
+  try {
+    const r = await api('timerStart', S.sel, S.todo.trim());
+    S.todo = '';
+    S.timers[r.timer.projetoId] = r.timer; S.off = r.agoraMs - Date.now();
+    render(); toast('Cronômetro iniciado');
+  } catch (e) { toast(e.message, 'bad'); try { await carregar(); } catch (_) {} }
+  S.busy = false;
+}
+
+function abrirParada() {
+  const p = atual(), t = T(); if (!p || !t) return;
+  const min = Math.max(1, Math.round(elapsed(t) / 60000));
+  const d = $('#dlg');
+  d.innerHTML = `<form id="frm" autocomplete="off"><header><h2>Salvar horas</h2><button type="button" class="ib" data-act="continuar" aria-label="Fechar">${ic('x')}</button></header>
+    <div class="grid"><div><b>${esc(p.nome)}</b><span class="sub">${esc(p.cliente)}</span></div>
+    <label class="f">Tempo medido<span class="dur"><input type="number" name="h" min="0" max="24" inputmode="numeric" value="${Math.floor(min / 60)}" aria-label="Horas"><em>h</em><input type="number" name="m" min="0" max="59" inputmode="numeric" value="${min % 60}" aria-label="Minutos"><em>min</em></span><em>Ajuste se esqueceu de parar na hora certa.</em></label>
+    <label class="f">O que foi feito<input type="text" name="d" maxlength="200" value="${esc(t.descricao || '')}" placeholder="Ex.: ajuste das regras de validação"></label></div>
+    <footer><button type="button" class="btn quiet" data-act="descartar">Descartar</button><span class="spacer"></span><button type="button" class="btn" data-act="continuar">Continuar medindo</button><button class="btn primary">Salvar horas</button></footer></form>`;
+  d.showModal();
+  $('#frm [name="d"]').focus();
+  $('#frm').onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target, minutos = Math.round(num(f.h.value)) * 60 + Math.round(num(f.m.value));
+    const b = $('#frm .primary'); b.disabled = true;
+    try {
+      await api('timerStop', { projetoId: p.id, minutos, descricao: f.d.value.trim() });
+      d.close(); await carregar(); toast('Horas registradas: ' + hm(minutos / 60));
+    } catch (err) { toast(err.message, 'bad'); b.disabled = false; }
+  };
+}
+
+function perguntar(msg, ok) {
+  return new Promise(res => {
+    const d = $('#ask');
+    d.innerHTML = `<div class="body"><h2>Confirmar</h2><p style="margin-top:8px;color:var(--muted)">${esc(msg)}</p></div><footer><span class="spacer"></span><button class="btn" value="n">Cancelar</button><button class="btn danger" value="s">${ok}</button></footer>`;
+    d.onclick = e => { const b = e.target.closest('button'); if (b) { d.close(); res(b.value === 's'); } };
+    d.oncancel = () => res(false);
+    d.showModal();
+  });
+}
+
+async function descartar() {
+  if (!await perguntar('Descartar o tempo medido? Nada será registrado.', 'Descartar')) return;
+  try { await api('timerDiscard', S.sel); $('#dlg').close(); await carregar(); toast('Tempo descartado'); }
+  catch (e) { toast(e.message, 'bad'); }
+}
+
+const A = {
+  pick: d => { S.sel = d.id; mem.set('timer_sel', d.id); render(); },
+  toggle: () => T() ? abrirParada() : iniciar(),
+  continuar: () => $('#dlg').close(),
+  descartar,
+  sair: () => Dados.sair(),
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && A[b.dataset.act]) A[b.dataset.act](b.dataset); });
+document.addEventListener('input', e => { if (e.target.id === 'oque') S.todo = e.target.value; });
+document.addEventListener('keydown', e => { if (e.target.id === 'oque' && e.key === 'Enter') { e.preventDefault(); iniciar(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && S.d && !S.busy && !$('#dlg').open && !$('#ask').open) carregar().catch(() => {});
+});
+
+Dados.exigirAcesso().then(carregar).catch(err => {
+  $('#main').innerHTML = `<div class="panel"><div class="empty"><b>Não foi possível carregar os dados</b>${esc(err.message)}</div></div>`;
+});
+})();
+</script>
+</body>
+</html>
