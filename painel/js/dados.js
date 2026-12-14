@@ -191,10 +191,13 @@ async function sair(global) {
 }
 
 /* ---------- leitura ---------- */
+// coluna da chave de cada tabela (a ordem fixa é necessária para paginar sem pular linhas)
+const CHAVE = { cronometros: 'projetoId' };
+
 async function lerTudo(t) {
   const passo = 1000, out = []; // a API devolve no máximo 1000 linhas por vez
   for (let de = 0; ; de += passo) {
-    const { data, error } = await sb.from(t).select('*').order('id').range(de, de + passo - 1);
+    const { data, error } = await sb.from(t).select('*').order(CHAVE[t] || 'id').range(de, de + passo - 1);
     if (error) throw erro(error);
     out.push(...data);
     if (data.length < passo) return out;
