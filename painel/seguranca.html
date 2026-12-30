@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Segurança</title>
+<title>Configurações</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
@@ -16,13 +16,26 @@
 <header class="top"><div class="top-in">
   <div class="brand">
     <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="12" width="5" height="8" rx="1" fill="#e3a008"/><rect x="8.5" y="7" width="5" height="13" rx="1" fill="#fff"/><rect x="15" y="2" width="5" height="18" rx="1" fill="#fff" opacity=".55"/></svg>
-    Segurança
+    Configurações
   </div>
   <a class="back" href="index.html">Voltar ao painel</a>
 </div></header>
 
 <main class="wrap" id="main" hidden>
   <p id="msg" class="msg" role="status" hidden></p>
+
+  <section class="panel">
+    <header><h2>Dados de pagamento</h2><p>Vão no fim do e-mail de cobrança (botão "Enviar ao cliente" no Relatório).</p></header>
+    <div class="body">
+      <form id="f-pag">
+        <label class="f">Chave PIX<input name="pix" maxlength="200" autocomplete="off" placeholder="CPF, CNPJ, e-mail, celular ou chave aleatória"></label>
+        <label class="f">Favorecido<input name="favorecido" maxlength="200" autocomplete="off" placeholder="Nome que aparece no PIX"></label>
+        <label class="f">Dados bancários<textarea name="banco" rows="3" maxlength="500" placeholder="Banco, agência e conta (uma informação por linha)" style="border:1px solid var(--line);background:var(--wash);border-radius:7px;padding:10px 12px;width:100%;font:inherit;color:inherit;resize:vertical"></textarea></label>
+        <label class="f">Assinatura do e-mail<input name="assinatura" maxlength="200" autocomplete="off" placeholder="Ex.: Hélio Carmo"></label>
+        <button class="btn primary">Salvar dados de pagamento</button>
+      </form>
+    </div>
+  </section>
 
   <section class="panel">
     <header><h2>Autenticadores</h2><p>Qualquer um deles serve para entrar. Tenha pelo menos dois: um no celular e um reserva.</p></header>
@@ -129,6 +142,24 @@ $('#f-confirma').addEventListener('submit', async e => {
   } catch (err) { aviso(traduzir(err), 'err'); }
 });
 
+async function carregarPagamento() {
+  const f = $('#f-pag');
+  try {
+    const cfg = await Dados.chamar('getConfig');
+    ['pix', 'favorecido', 'banco', 'assinatura'].forEach(k => { f[k].value = cfg[k] || ''; });
+  } catch (err) { aviso(err.message, 'err'); }
+}
+
+$('#f-pag').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, b = f.querySelector('button'); b.disabled = true;
+  try {
+    await Dados.chamar('saveConfig', { pix: f.pix.value, favorecido: f.favorecido.value, banco: f.banco.value, assinatura: f.assinatura.value });
+    aviso('Dados de pagamento salvos.');
+  } catch (err) { aviso(err.message, 'err'); }
+  b.disabled = false;
+});
+
 $('#f-senha').addEventListener('submit', async e => {
   e.preventDefault();
   try {
@@ -166,7 +197,7 @@ document.addEventListener('click', async e => {
 Dados.exigirAcesso().then(async () => {
   $('#main').hidden = false;
   if (new URLSearchParams(location.search).has('primeiro')) aviso('Autenticador ativado. Agora cadastre um segundo, como reserva.', 'warn');
-  await listar();
+  await Promise.all([listar(), carregarPagamento()]);
 }).catch(() => {});
 })();
 </script>

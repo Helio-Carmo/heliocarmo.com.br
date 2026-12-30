@@ -244,7 +244,7 @@ dialog .body{padding:20px}
     <span>Painel</span>
   </div>
   <nav class="tabs" id="nav" aria-label="Seções"></nav>
-  <div class="private"><a href="seguranca.html" title="Autenticadores, senha e sessões"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Segurança</span></a><button type="button" data-act="sair" title="Sair">Sair</button></div>
+  <div class="private"><a href="seguranca.html" title="Dados de pagamento, autenticadores, senha e sessões"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Configurações</span></a><button type="button" data-act="sair" title="Sair">Sair</button></div>
 </div></header>
 <main id="main"><div class="loading">Carregando…</div></main>
 <dialog id="dlg"></dialog>
@@ -528,7 +528,7 @@ function vRelatorio() {
   const sub = linhas.length ? `${mesLabel(mes)}: ${brl(total)} a cobrar${exTot ? `, com ${hrs(exTot)} de horas excedentes` : ''}` : mesLabel(mes);
   const nav = `<div class="monthnav"><button class="ib" data-act="relmes" data-d="-1" aria-label="Mês anterior">${ic('chevL', 18)}</button><input type="month" data-chg="relMes" value="${mes}" aria-label="Mês de referência"><button class="ib" data-act="relmes" data-d="1" aria-label="Próximo mês">${ic('chevR', 18)}</button></div>`;
   const copiar = '';
-  const grupos = porCliente(linhas).map(g => `<section class="panel grp"><header><div><h2>${esc(g.cli ? g.cli.nome : 'Sem cliente')}</h2><span class="sub">${g.itens.length} ${pl(g.itens.length, 'projeto', 'projetos')}</span></div><div class="gact"><b class="ct">${brl(g.total)}</b><span class="tools"><button class="btn sm" data-act="copiar" data-mes="${mes}" data-cli="${g.cli ? esc(g.cli.id) : ''}">Copiar resumo</button><button class="btn sm" data-act="ver" data-mes="${mes}" data-cli="${g.cli ? esc(g.cli.id) : ''}">Ver resumo</button></span></div></header><div class="tw"><table class="rel"><thead><tr><th>Projeto</th><th>Horas trabalhadas</th><th>Incluídas</th><th>Excedentes</th><th class="r">Total a cobrar</th><th></th></tr></thead><tbody>${g.itens.map(l => relLinha(l, mes)).join('')}</tbody></table></div></section>`).join('');
+  const grupos = porCliente(linhas).map(g => `<section class="panel grp"><header><div><h2>${esc(g.cli ? g.cli.nome : 'Sem cliente')}</h2><span class="sub">${g.itens.length} ${pl(g.itens.length, 'projeto', 'projetos')}</span></div><div class="gact"><b class="ct">${brl(g.total)}</b><span class="tools"><button class="btn sm" data-act="copiar" data-mes="${mes}" data-cli="${g.cli ? esc(g.cli.id) : ''}">Copiar resumo</button><button class="btn sm" data-act="ver" data-mes="${mes}" data-cli="${g.cli ? esc(g.cli.id) : ''}">Ver resumo</button>${g.cli ? `<button class="btn sm primary" data-act="email" data-mes="${mes}" data-cli="${esc(g.cli.id)}">Enviar ao cliente</button>` : ''}</span></div></header><div class="tw"><table class="rel"><thead><tr><th>Projeto</th><th>Horas trabalhadas</th><th>Incluídas</th><th>Excedentes</th><th class="r">Total a cobrar</th><th></th></tr></thead><tbody>${g.itens.map(l => relLinha(l, mes)).join('')}</tbody></table></div></section>`).join('');
   const fixosHtml = fixos.length ? `<section class="panel"><header><h2>Horas em projetos de valor fixo</h2><span class="sub">sem cobrança mensal</span></header><div class="tw"><table><thead><tr><th>Projeto</th><th class="r">Horas no mês</th></tr></thead><tbody>${fixos.map(f => `<tr><td><b class="nm">${esc(f.p.nome)}</b><span class="sub">${esc(cliDoProjeto(f.p))}</span></td><td class="r amt">${hrs(f.trab)}</td></tr>`).join('')}</tbody></table></div></section>` : '';
   const vazio = !linhas.length && !fixos.length ? `<section class="panel">${empty('Nada para cobrar neste mês', 'Projetos de mensalidade aparecem entre o início e o prazo; projetos por hora, quando há horas registradas.')}</section>` : '';
   return head('Relatório de cobrança', sub, nav + copiar) + `<div class="stack">${grupos}${fixosHtml}${vazio}</div>`;
@@ -579,7 +579,7 @@ function docHtml(mes, cli) {
 /** Prévia na tela, igual ao que vai para o PDF. */
 function verResumo(mes, cli) {
   const d = $('#prev');
-  d.innerHTML = `<header><h2>Resumo para o cliente</h2><button type="button" class="ib" data-act="fecharprev" aria-label="Fechar">${ic('x', 18)}</button></header><div class="scroll"><article class="doc paper">${docHtml(mes, cli)}</article></div><footer><button type="button" class="btn" data-act="copiar" data-mes="${mes}" data-cli="${esc(cli || '')}">Copiar texto</button><button type="button" class="btn primary" data-act="imprimir" data-mes="${mes}" data-cli="${esc(cli || '')}">Salvar em PDF</button></footer>`;
+  d.innerHTML = `<header><h2>Resumo para o cliente</h2><button type="button" class="ib" data-act="fecharprev" aria-label="Fechar">${ic('x', 18)}</button></header><div class="scroll"><article class="doc paper">${docHtml(mes, cli)}</article></div><footer><button type="button" class="btn" data-act="copiar" data-mes="${mes}" data-cli="${esc(cli || '')}">Copiar texto</button><button type="button" class="btn" data-act="imprimir" data-mes="${mes}" data-cli="${esc(cli || '')}">Salvar em PDF</button>${cli ? `<button type="button" class="btn primary" data-act="email" data-mes="${mes}" data-cli="${esc(cli)}">Enviar ao cliente</button>` : ''}</footer>`;
   d.showModal();
 }
 
@@ -606,6 +606,74 @@ async function copiarResumo(mes, cli) {
   const d = $('#dlg');
   d.innerHTML = `<form method="dialog"><header><h2>Resumo do mês</h2><button type="button" class="ib" data-act="fechar" aria-label="Fechar">${ic('x', 18)}</button></header><div class="grid"><label class="f full">Selecione e copie<textarea rows="10" readonly>${esc(txt)}</textarea></label></div><footer><button type="button" class="btn" data-act="fechar">Fechar</button></footer></form>`;
   d.showModal();
+}
+
+/* ---------- e-mail de cobrança ---------- */
+/* Sem domínio próprio, o e-mail sai do Gmail do Hélio: o painel monta o texto,
+   ele revisa na janela e o Gmail abre já preenchido. Nada é enviado sozinho. */
+function vencimentoDe(l, mes) {
+  const c = cobrancaDoMes(l.p.id, mes);
+  if (c && c.vencimento) return c.vencimento;
+  const [y, m] = mes.split('-').map(Number);
+  const prox = new Date(y, m, 1); // mês seguinte ao de referência
+  return `${prox.getFullYear()}-${String(prox.getMonth() + 1).padStart(2, '0')}-${String(num(l.p.diaVencimento) || 10).padStart(2, '0')}`;
+}
+function textoEmail(mes, g) {
+  const c = g.cli || {}, cfg = S.d.config || {};
+  const vencs = g.itens.map(l => ({ nome: l.p.nome, v: vencimentoDe(l, mes) }));
+  const unicos = [...new Set(vencs.map(x => x.v))];
+  const venc = unicos.length === 1 ? [`Vencimento: ${fd(unicos[0])}`] : vencs.map(x => `Vencimento de ${x.nome}: ${fd(x.v)}`);
+  const pag = [];
+  if (cfg.pix) pag.push(`Chave PIX: ${cfg.pix}`);
+  if (cfg.favorecido) pag.push(`Favorecido: ${cfg.favorecido}`);
+  if (cfg.banco) pag.push(...String(cfg.banco).split('\n').map(s => s.trim()).filter(Boolean));
+  const nome = c.contato || c.nome;
+  return [
+    nome ? `Olá, ${nome}!` : 'Olá!', '',
+    `Segue o resumo das atividades e a cobrança referente a ${mesLabel(mes)}.`, '',
+    // sem o título e a linha "Cliente:", que a saudação já cobre
+    textoResumo(mes, c.id).replace(/^Resumo de atividades[^\n]*\n\nCliente: [^\n]*\n\n/, ''), '',
+    `Total a pagar: ${brl(g.total)}`, ...venc,
+    ...(pag.length ? ['', 'Dados para pagamento:', ...pag] : []),
+    '', 'Qualquer dúvida, é só responder este e-mail.', '', 'Obrigado,', cfg.assinatura || DONO,
+  ].join('\n');
+}
+function abrirEmail(mes, cli) {
+  const g = resumoGrupos(mes, cli)[0];
+  if (!g || !g.cli) return toast('Nada para cobrar deste cliente neste mês.', 'bad');
+  const prev = $('#prev'); if (prev.open) prev.close();
+  const cfg = S.d.config || {};
+  const avisos = [];
+  if (!g.cli.email) avisos.push('O cliente não tem e-mail cadastrado. Digite abaixo ou preencha em Clientes.');
+  if (!cfg.pix && !cfg.banco) avisos.push('Os dados de pagamento estão vazios. Preencha em Configurações.');
+  if (g.itens.some(l => l.semPreco)) avisos.push('Há horas excedentes sem o valor da hora definido.');
+  if (g.itens.some(l => !cobrancaDoMes(l.p.id, mes))) avisos.push('A cobrança deste mês ainda não foi criada: o vencimento foi calculado pelo dia do projeto.');
+  const assunto = `Cobrança ${mesLabel(mes)} · ${g.itens.map(l => l.p.nome).join(', ')}`;
+  const d = $('#dlg');
+  d.innerHTML = `<form id="fem" autocomplete="off"><header><h2>E-mail de cobrança</h2><button type="button" class="ib" data-act="fechar" aria-label="Fechar">${ic('x', 18)}</button></header><div class="grid">
+    ${avisos.map(a => `<p class="full" style="color:var(--warn-t);font-weight:550;font-size:14px">${esc(a)}</p>`).join('')}
+    <label class="f full">Para<input name="para" type="email" value="${esc(g.cli.email)}" required></label>
+    <label class="f full">Assunto<input name="assunto" value="${esc(assunto)}" required></label>
+    <label class="f full">Mensagem <em>Revise e ajuste antes de enviar.</em><textarea name="corpo" rows="14">${esc(textoEmail(mes, g))}</textarea></label>
+    </div><footer><button type="button" class="btn" data-act="emailcopiar">Copiar texto</button><button type="button" class="btn" data-act="emailapp">App de e-mail</button><button class="btn primary">Abrir no Gmail</button></footer></form>`;
+  d.showModal();
+  $('#fem').onsubmit = e => {
+    e.preventDefault();
+    const f = e.target;
+    const url = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(f.para.value.trim())
+      + '&su=' + encodeURIComponent(f.assunto.value) + '&body=' + encodeURIComponent(f.corpo.value);
+    window.open(url, '_blank', 'noopener');
+  };
+}
+function emailApp() {
+  const f = $('#fem'); if (!f || !f.reportValidity()) return;
+  const para = f.para.value.trim().replace(/[^\w.@+-]/g, '');
+  location.href = `mailto:${para}?subject=${encodeURIComponent(f.assunto.value)}&body=${encodeURIComponent(f.corpo.value)}`;
+}
+async function emailCopiar() {
+  const f = $('#fem'); if (!f) return;
+  try { await navigator.clipboard.writeText(f.corpo.value); toast('Texto copiado'); }
+  catch (e) { f.corpo.select(); toast('Selecionei o texto: use Ctrl+C', 'bad'); }
 }
 
 const VIEWS = { painel: vPainel, clientes: vClientes, projetos: vProjetos, horas: vHoras, relatorio: vRelatorio, cobrancas: vCobrancas };
@@ -770,6 +838,9 @@ const A = {
     abrirForm('cobrancas', null, { projetoId: d.id, descricao: descCobranca(l, d.mes), valor: l.total, referencia: d.mes });
   },
   copiar: d => copiarResumo(d.mes, d.cli),
+  email: d => abrirEmail(d.mes, d.cli),
+  emailapp: () => emailApp(),
+  emailcopiar: () => emailCopiar(),
   imprimir: d => imprimirResumo(d.mes, d.cli),
   ver: d => verResumo(d.mes, d.cli),
   fecharprev: () => $('#prev').close(),

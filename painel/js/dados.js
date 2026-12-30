@@ -204,6 +204,38 @@ async function lerTudo(t) {
   }
 }
 
+/* ---------- configurações (dados de pagamento do e-mail de cobrança) ---------- */
+const CAMPOS_CONFIG = { pix: 200, favorecido: 200, banco: 500, assinatura: 200 };
+
+async function lerConfig() {
+  const { data, error } = await sb.from('config').select('*').eq('id', 1).maybeSingle();
+  if (error) {
+    // tabela ainda não criada (04-config.sql não rodou): o painel funciona sem ela
+    if (error.code === 'PGRST205' || error.code === '42P01') return {};
+    throw erro(error);
+  }
+  const out = {};
+  Object.keys(CAMPOS_CONFIG).forEach(k => { out[k] = data && data[k] ? String(data[k]) : ''; });
+  return out;
+}
+
+async function getConfig() {
+  await exigirAcesso();
+  return lerConfig();
+}
+
+async function saveConfig(cfg) {
+  await exigirAcesso();
+  const linha = { id: 1 };
+  Object.keys(CAMPOS_CONFIG).forEach(k => { linha[k] = String((cfg || {})[k] || '').trim().slice(0, CAMPOS_CONFIG[k]); });
+  const { error } = await sb.from('config').upsert(linha);
+  if (error) {
+    if (error.code === 'PGRST205' || error.code === '42P01') throw new Error('Falta criar a tabela de configurações (rode o 04-config.sql no Supabase).');
+    throw erro(error);
+  }
+  return linha;
+}
+
 let cobrancasConferidas = false;
 
 async function getAll() {
@@ -214,8 +246,8 @@ async function getAll() {
     await sb.rpc('gerar_cobrancas_pendentes');
   }
   const tabs = ['clientes', 'projetos', 'horas', 'cobrancas'];
-  const dados = await Promise.all(tabs.map(lerTudo));
-  const out = { opcoes: OPCOES, hoje: hoje(), urlApp: '' };
+  const [dados, config] = await Promise.all([Promise.all(tabs.map(lerTudo)), lerConfig()]);
+  const out = { opcoes: OPCOES, hoje: hoje(), urlApp: '', config };
   tabs.forEach((t, i) => { out[t] = dados[i].map(r => paraFront(t, r)); });
   return out;
 }
@@ -323,7 +355,7 @@ async function timerDiscard(projetoId) {
 }
 
 /* ---------- ponto único de chamada (substitui google.script.run) ---------- */
-const API = { getAll, saveRecord, deleteRecord, getTimerData, timerStart, timerStop, timerDiscard };
+const API = { getAll, saveRecord, deleteRecord, getTimerData, timerStart, timerStop, timerDiscard, getConfig, saveConfig };
 async function chamar(fn, ...a) {
   if (!API[fn]) throw new Error('Função desconhecida: ' + fn);
   try { return await API[fn](...a); }
