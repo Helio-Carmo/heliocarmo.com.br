@@ -98,8 +98,14 @@ function filtrar(t, rec) {
   return out;
 }
 
+function listaEmails(s) {
+  return String(s || '').split(/[\s,;]+/).map(e => e.trim()).filter(Boolean);
+}
+
 function normalizar(t, d) {
   if (t === 'clientes' && !d.status) d.status = 'Ativo';
+  // Vários e-mails no mesmo campo: aceita vírgula, ponto e vírgula ou espaço e guarda "a@x.com, b@y.com".
+  if (t === 'clientes' && typeof d.email === 'string') d.email = listaEmails(d.email).join(', ');
   if (t === 'projetos') {
     if (!d.status) d.status = 'Planejado';
     if (!d.cobranca) d.cobranca = 'Fixo';
@@ -114,7 +120,11 @@ function normalizar(t, d) {
 
 function validar(t, d) {
   const exige = (c, msg) => { if (d[c] === '' || d[c] == null) throw new Error(msg); };
-  if (t === 'clientes') exige('nome', 'Informe o nome do cliente.');
+  if (t === 'clientes') {
+    exige('nome', 'Informe o nome do cliente.');
+    const ruim = listaEmails(d.email).find(e => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
+    if (ruim) throw new Error(`E-mail inválido: ${ruim}. Para mais de um, separe por vírgula.`);
+  }
   if (t === 'projetos') {
     exige('nome', 'Informe o nome do projeto.');
     exige('clienteId', 'Escolha o cliente do projeto.');

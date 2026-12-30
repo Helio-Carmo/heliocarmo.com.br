@@ -400,7 +400,7 @@ function clientesLista() {
   const rows = lista.map(c => {
     const projs = S.d.projetos.filter(p => p.clienteId === c.id);
     const recebido = sum(S.d.cobrancas.filter(x => x.status === 'Pago' && projs.some(p => p.id === x.projetoId)), x => num(x.valor));
-    const email = c.email ? `<a href="mailto:${esc(c.email)}" style="color:inherit">${esc(c.email)}</a>` : '';
+    const email = emails(c.email).map(e => `<a href="mailto:${esc(e)}" style="color:inherit">${esc(e)}</a>`).join('<br>');
     const contato = email && c.telefone ? `${email}<span class="sub">${esc(c.telefone)}</span>` : (email || esc(c.telefone));
     return `<tr><td><b class="nm">${esc(c.nome)}</b><span class="sub">${esc(c.contato)}</span></td><td>${contato || '<span class="sub">—</span>'}</td><td>${st(c.status)}</td><td>${projs.length}</td><td class="r amt">${brl(recebido)}</td><td>${acts('clientes', c.id)}</td></tr>`;
   }).join('');
@@ -638,6 +638,8 @@ function textoEmail(mes, g) {
     '', 'Qualquer dúvida, é só responder este e-mail.', '', 'Obrigado,', cfg.assinatura || DONO,
   ].join('\n');
 }
+// Campo de e-mail do cliente pode ter vários: "a@x.com, b@y.com" (vírgula, ponto e vírgula ou espaço).
+const emails = s => String(s || '').split(/[\s,;]+/).filter(Boolean);
 function abrirEmail(mes, cli) {
   const g = resumoGrupos(mes, cli)[0];
   if (!g || !g.cli) return toast('Nada para cobrar deste cliente neste mês.', 'bad');
@@ -652,7 +654,7 @@ function abrirEmail(mes, cli) {
   const d = $('#dlg');
   d.innerHTML = `<form id="fem" autocomplete="off"><header><h2>E-mail de cobrança</h2><button type="button" class="ib" data-act="fechar" aria-label="Fechar">${ic('x', 18)}</button></header><div class="grid">
     ${avisos.map(a => `<p class="full" style="color:var(--warn-t);font-weight:550;font-size:14px">${esc(a)}</p>`).join('')}
-    <label class="f full">Para<input name="para" type="email" value="${esc(g.cli.email)}" required></label>
+    <label class="f full">Para <em>Para mais de um, separe por vírgula.</em><input name="para" type="email" multiple value="${esc(emails(g.cli.email).join(','))}" required></label>
     <label class="f full">Assunto<input name="assunto" value="${esc(assunto)}" required></label>
     <label class="f full">Mensagem <em>Revise e ajuste antes de enviar.</em><textarea name="corpo" rows="14">${esc(textoEmail(mes, g))}</textarea></label>
     </div><footer><button type="button" class="btn" data-act="emailcopiar">Copiar texto</button><button type="button" class="btn" data-act="emailapp">App de e-mail</button><button class="btn primary">Abrir no Gmail</button></footer></form>`;
@@ -660,14 +662,14 @@ function abrirEmail(mes, cli) {
   $('#fem').onsubmit = e => {
     e.preventDefault();
     const f = e.target;
-    const url = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(f.para.value.trim())
+    const url = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(emails(f.para.value).join(','))
       + '&su=' + encodeURIComponent(f.assunto.value) + '&body=' + encodeURIComponent(f.corpo.value);
     window.open(url, '_blank', 'noopener');
   };
 }
 function emailApp() {
   const f = $('#fem'); if (!f || !f.reportValidity()) return;
-  const para = f.para.value.trim().replace(/[^\w.@+-]/g, '');
+  const para = emails(f.para.value).map(e => e.replace(/[^\w.@+-]/g, '')).join(',');
   location.href = `mailto:${para}?subject=${encodeURIComponent(f.assunto.value)}&body=${encodeURIComponent(f.corpo.value)}`;
 }
 async function emailCopiar() {
@@ -695,7 +697,7 @@ const FORMS = {
     ['nome', 'Nome ou empresa', 'text', { req: 1, full: 1 }],
     ['contato', 'Pessoa de contato', 'text'],
     ['status', 'Status', 'select', { o: optsDe('statusCliente') }],
-    ['email', 'E-mail', 'email'],
+    ['email', 'E-mails', 'text', { full: 1, ph: 'nome@empresa.com, financeiro@empresa.com', hint: 'Para mais de um, separe por vírgula. Todos recebem a cobrança.' }],
     ['telefone', 'Telefone ou WhatsApp', 'text'],
     ['observacoes', 'Observações', 'textarea', { full: 1 }] ] },
   projetos: { nome: 'projeto', campos: [
