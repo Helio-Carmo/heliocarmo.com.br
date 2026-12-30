@@ -862,7 +862,16 @@ document.addEventListener('submit', async e => {
 });
 
 /* ---------- início ---------- */
-Dados.exigirAcesso().then(recarregar).catch(err => {
+// Link direto (ex.: e-mail do dia 1): index.html#relatorio=2026-12 abre o Relatório no mês.
+// Guardado no sessionStorage porque o desvio para o login perde o "#".
+const ALVO = 'painel.alvo';
+const alvoUrl = location.hash.match(/^#relatorio(?:=(\d{4}-(?:0[1-9]|1[0-2])))?$/);
+if (alvoUrl) { sessionStorage.setItem(ALVO, alvoUrl[1] || ''); history.replaceState(null, '', location.pathname); }
+Dados.exigirAcesso().then(() => {
+  const alvo = sessionStorage.getItem(ALVO);
+  if (alvo !== null) { sessionStorage.removeItem(ALVO); S.view = 'relatorio'; if (alvo) S.f.relMes = alvo; }
+  return recarregar();
+}).catch(err => {
   $('#main').innerHTML = `<div class="wrap"><div class="panel">${empty('Não foi possível carregar os dados', esc(err.message))}</div></div>`;
 });
 })();
